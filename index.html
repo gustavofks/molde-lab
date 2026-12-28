@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Molde Lab</title>
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<script>
+  // aplica o tema salvo antes de pintar (evita piscar)
+  try { var t = localStorage.getItem('corta-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Oswald:wght@700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><b>Molde Lab</b><span class="file"><span id="fileName">—</span><i class="kind" id="srcKind"></i></span></div>
+    <div class="group tools" role="toolbar" aria-label="Ferramentas">
+      <button class="tb" data-tool="select" aria-pressed="true" title="Mover (V). Arraste linhas e filetes; arraste o fundo para navegar.">
+        <svg class="i" viewBox="0 0 24 24"><path d="M5 3l13 7-5.5 1.8L10.5 18z"/></svg><span class="t">Mover</span><kbd>V</kbd></button>
+      <button class="tb" data-tool="line" aria-pressed="false" title="Nova linha (L). Clique na placa para criar uma linha de alça ali.">
+        <svg class="i" viewBox="0 0 24 24"><path d="M3 8h18M3 16h11M18 13v6M15 16h6"/></svg><span class="t">Linha</span><kbd>L</kbd></button>
+      <button class="tb" data-tool="bridge" aria-pressed="false" title="Filete livre (B). Clique num traço do desenho para pôr um filete ali, ou arraste para desenhar um.">
+        <svg class="i" viewBox="0 0 24 24"><path d="M4 17L17 4l3 3L7 20z"/></svg><span class="t">Filete livre</span><kbd>B</kbd></button>
+      <button class="tb" data-tool="toggle" aria-pressed="false" title="Liga/desliga (F). Clique num filete para tirar ou devolver só aquele pedaço.">
+        <svg class="i" viewBox="0 0 24 24"><path d="M3 10h18v4H3zM8 5l8 14"/></svg><span class="t">Liga/desliga</span><kbd>F</kbd></button>
+      <button class="tb" data-tool="pan" aria-pressed="false" title="Mão (H ou segure Espaço). Arraste para navegar.">
+        <svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="t">Mão</span><kbd>H</kbd></button>
+    </div>
+    <div class="group hist">
+      <button class="tb" id="undoBtn" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
+      <button class="tb" id="redoBtn" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
+    </div>
+    <div class="group zoom">
+      <button class="tb zx" id="zoomOut" title="Afastar (-)" aria-label="Afastar"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <span id="zoomPct" class="zx">100%</span>
+      <button class="tb zx" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button class="tb" id="zoomFit" title="Ajustar à tela (0)" aria-label="Ajustar à tela"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="spacer"></div>
+    <button class="tb theme" id="themeBtn" type="button" title="Mudar tema" aria-label="Mudar tema">
+      <svg class="i sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="i moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></button>
+    <label class="btn" for="fileInput" title="Abrir logo (PDF, AI, PNG, JPG, SVG) ou projeto salvo (.corta.json). Também dá para arrastar ou colar.">
+      <svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span class="t">Abrir</span></label>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf,.ai,image/png,image/jpeg,image/webp,image/svg+xml,image/bmp,image/gif,.json,application/json" hidden>
+    <button class="btn" id="saveBtn" type="button" title="Salvar projeto (Ctrl+S): guarda o logo e todos os ajustes para continuar depois">
+      <svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6"/></svg><span class="t">Salvar</span></button>
+    <button class="btn" id="sheetBtn" type="button" title="Montar chapa: repetir este logo ou juntar vários projetos numa chapa do tamanho da mesa do laser">
+      <svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 10h18M3 15h18M10 4v6M14 10v5M8 15v5"/></svg><span class="t">Chapa</span></button>
+    <button class="btn primary" id="exportBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>Exportar</button>
+  </header>
+
+  <main class="body">
+    <div class="work" id="work" data-view="edit">
+      <canvas id="cv" aria-label="Mesa de trabalho com a placa"></canvas>
+      <div class="views" role="tablist" aria-label="Visualização">
+        <button role="tab" data-view="edit" aria-selected="true">Editar</button>
+        <button role="tab" data-view="cut" aria-selected="false">Corte</button>
+        <button role="tab" data-view="silicone" aria-selected="false">Silicone</button>
+        <button role="tab" data-view="original" aria-selected="false">Original</button>
+      </div>
+      <div class="banner recover" id="recover" hidden>
+        <p><b>Continuar de onde parou?</b> O último trabalho foi guardado sozinho: <span id="recoverName"></span>.</p>
+        <div class="row">
+          <button class="btn small primary" id="recoverYes" type="button">Continuar</button>
+          <button class="btn small" id="recoverNo" type="button">Começar do zero</button>
+        </div>
+      </div>
+      <div class="banner" id="banner">
+        <p><b>Logo de teste carregado.</b> O estilo Estêncil já vem aplicado. Para ajustar uma letra, use <b>Filete livre</b> (clique no traço) e <b>Liga/desliga</b> (tira um pedaço de linha). Para outro logo, abra o arquivo (o PDF do Corel sai com as curvas originais), arraste ou cole aqui. <b>Salvar</b> guarda o projeto para continuar depois.</p>
+        <div class="row">
+          <label class="btn small" for="fileInput">Abrir logo</label>
+          <button class="btn small" id="bannerClose">Entendi</button>
+        </div>
+      </div>
+      <div class="legend" aria-label="Legenda">
+        <span><i class="k-plate"></i>placa</span><span><i class="k-hole"></i>corte</span><span><i class="k-bridge"></i>filete</span><span><i class="k-loose"></i>vai cair</span><span><i class="k-thin"></i>fino</span>
+      </div>
+      <div class="drop" id="drop" hidden>Solte o arquivo do logo</div>
+      <div class="statusbar" id="status"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <aside class="panel" aria-label="Propriedades">
+      <section class="sec sel" id="selSec" hidden>
+        <h3>Linha selecionada <span id="selName"></span></h3>
+        <div class="grid2">
+          <div class="f"><label for="selPos">Distância da borda</label><div class="num"><input type="number" id="selPos" step="0.5"><span>mm</span></div></div>
+          <div class="f"><label for="selThick">Espessura</label><div class="num"><input type="number" id="selThick" step="0.1" min="0.3" max="30"><span>mm</span></div></div>
+        </div>
+        <div class="row">
+          <button class="btn small" id="selDup">Duplicar</button>
+          <button class="btn small danger" id="selDel">Apagar</button>
+        </div>
+        <p class="help">Setas movem 0,5 mm (com <kbd>Shift</kbd>, 5 mm). <kbd>Del</kbd> apaga.</p>
+      </section>
+
+      <section class="sec sel" id="brSec" hidden>
+        <h3>Filete livre <span id="brName"></span></h3>
+        <div class="grid2">
+          <div class="f"><label for="brLen">Comprimento</label><div class="num"><input type="number" id="brLen" step="0.5" min="0.5" max="2000"><span>mm</span></div></div>
+          <div class="f"><label for="brW">Largura</label><div class="num"><input type="number" id="brW" step="0.1" min="0.3" max="30"><span>mm</span></div></div>
+          <div class="f"><label for="brAng">Ângulo</label><div class="num"><input type="number" id="brAng" step="5" min="-180" max="180"><span>°</span></div></div>
+        </div>
+        <div class="row">
+          <button class="btn small" id="brDup">Duplicar</button>
+          <button class="btn small danger" id="brDel">Apagar</button>
+        </div>
+        <p class="help">Arraste o meio para mover e as bolinhas das pontas para esticar ou girar. Setas movem 0,5 mm.</p>
+      </section>
+
+      <section class="sec">
+        <h3>Estilo</h3>
+        <div class="presets" id="presets"></div>
+      </section>
+
+      <section class="sec">
+        <h3>Linhas de alça</h3>
+        <div class="f">
+          <span class="lbl">Direção</span>
+          <div class="seg" role="radiogroup" aria-label="Direção das linhas">
+            <label><input type="radio" name="dir" id="dirH" value="0">Horizontal</label>
+            <label><input type="radio" name="dir" id="dirV" value="90">Vertical</label>
+            <label><input type="radio" name="dir" id="dirA" value="custom">Inclinada</label>
+          </div>
+        </div>
+        <div class="f" id="angleField" hidden><label for="angle">Ângulo <output id="angleOut">30°</output></label><input type="range" id="angle" min="-80" max="80" step="1" value="30"></div>
+        <div class="f">
+          <span class="lbl">Distribuir por</span>
+          <div class="seg" role="radiogroup" aria-label="Distribuir linhas por">
+            <label title="Divide a altura do logo em faixas iguais"><input type="radio" name="dist" id="distCount" value="count">Nº de faixas</label>
+            <label title="Linhas a cada X mm"><input type="radio" name="dist" id="distSpace" value="spacing">Espaçamento</label>
+            <label title="Filetes curtos em cada letra, na altura que serve àquela letra"><input type="radio" name="dist" id="distLetter" value="letter">Por letra</label>
+          </div>
+        </div>
+        <div class="f" id="bandsField"><label for="bands">Faixas de corte <output id="bandsOut">3</output></label><input type="range" id="bands" min="1" max="20" step="1"></div>
+        <div class="f" id="perLetterField" hidden><label for="perLetter">Filetes por letra <output id="perLetterOut">2</output></label><input type="range" id="perLetter" min="1" max="3" step="1"></div>
+        <div class="f" id="spacingField" hidden><label for="spacing">Espaço entre linhas <output id="spacingOut">12 mm</output></label><input type="range" id="spacing" min="4" max="60" step="0.5"></div>
+        <div class="f"><label for="thick">Espessura do filete <output id="thickOut">4,4 mm</output></label><input type="range" id="thick" min="0.6" max="8" step="0.1"></div>
+        <div class="f" id="modeField">
+          <span class="lbl">Onde vira filete</span>
+          <div class="seg" role="radiogroup" aria-label="Onde vira filete">
+            <label title="Todo lugar em que a linha cruza o desenho vira filete"><input type="radio" name="mode" id="modeFull" value="full">Linha inteira</label>
+            <label title="Só os cruzamentos que seguram uma peça solta viram filete"><input type="radio" name="mode" id="modeNeed" value="needed">Só onde precisa</label>
+          </div>
+        </div>
+        <label class="chk" id="ensureField"><input type="checkbox" id="ensure"><span>Garantir que nada caia<small>Põe linha extra em peça que ficou sem alça</small></span></label>
+        <label class="chk"><input type="checkbox" id="snap" checked><span>Ímã de 0,5 mm ao arrastar</span></label>
+        <div class="row">
+          <button class="btn small" id="redistribute">Redistribuir</button>
+          <button class="btn small" id="addLine">+ Linha</button>
+          <button class="btn small danger" id="clearLines">Limpar linhas</button>
+        </div>
+        <p class="help" id="editsInfo"></p>
+      </section>
+
+      <section class="sec">
+        <h3>Fundo de bolinhas <label><input type="checkbox" id="dotsOn"> ligar</label></h3>
+        <div id="dotsFields" class="stack" hidden>
+          <div class="grid2">
+            <div class="f"><label for="dotD">Diâmetro</label><div class="num"><input type="number" id="dotD" min="0.3" max="20" step="0.1"><span>mm</span></div></div>
+            <div class="f"><label for="dotP">Passo</label><div class="num"><input type="number" id="dotP" min="0.5" max="40" step="0.1"><span>mm</span></div></div>
+            <div class="f"><label for="dotC">Afastar do logo</label><div class="num"><input type="number" id="dotC" min="0" max="40" step="0.1"><span>mm</span></div></div>
+            <div class="f"><label for="dotE">Afastar da borda</label><div class="num"><input type="number" id="dotE" min="0" max="40" step="0.5"><span>mm</span></div></div>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Como as bolinhas evitam o logo">
+            <label title="Bolinhas em volta e entre as letras"><input type="radio" name="dotMode" id="dotShape" value="shape">Contorna o desenho</label>
+            <label title="Área retangular livre em volta do logo"><input type="radio" name="dotMode" id="dotBox" value="box">Caixa livre</label>
+          </div>
+          <label class="chk"><input type="checkbox" id="dotStag"><span>Bolinhas alternadas (colmeia)</span></label>
+        </div>
+      </section>
+
+      <details class="sec fold">
+        <summary><h3>Logo e placa <span id="plateDims"></span></h3></summary>
+        <div class="fold-body">
+        <div class="grid2">
+          <div class="f"><label for="logoMm">Largura do logo</label><div class="num"><input type="number" id="logoMm" min="20" max="2000" step="1"><span>mm</span></div></div>
+          <div class="f"><label for="quality">Detalhe</label><select id="quality"><option value="900">Rápido</option><option value="1400">Normal</option><option value="2200">Alto</option></select></div>
+          <div class="f"><label for="marginX">Margem lateral</label><div class="num"><input type="number" id="marginX" min="2" max="300" step="1"><span>mm</span></div></div>
+          <div class="f"><label for="marginY">Margem topo/base</label><div class="num"><input type="number" id="marginY" min="2" max="300" step="0.5"><span>mm</span></div></div>
+          <div class="f"><label for="cornerMm">Canto arredondado</label><div class="num"><input type="number" id="cornerMm" min="0" max="100" step="1"><span>mm</span></div></div>
+          <div class="f"><label for="sliver">Tirar lascas até</label><div class="num"><input type="number" id="sliver" min="0" max="50" step="0.5"><span>mm²</span></div></div>
+          <div class="f"><label for="fiapo" title="Corte mais estreito que isso, encostado num filete, vira PVC">Tirar fiapos até</label><div class="num"><input type="number" id="fiapo" min="0" max="2" step="0.1"><span>mm</span></div></div>
+        </div>
+        <div class="f"><label for="threshold">Limite preto / branco <output id="thrOut">50%</output></label>
+          <div class="thr-row"><input type="range" id="threshold" min="5" max="95"><button class="btn small" id="thrAuto" type="button" title="Calcula o limite pela imagem (e inverte se o fundo for escuro)">Automático</button></div></div>
+        <label class="chk"><input type="checkbox" id="invert"><span>Inverter cores<small>Para logo claro sobre fundo escuro</small></span></label>
+        <div class="f" id="pageRow" hidden><label for="pdfPage">Página do PDF</label><select id="pdfPage"></select></div>
+        <div class="row"><button class="btn small" id="cropBtn" type="button" title="Usar só uma parte do arquivo (outra versão do logo, sem textos e marcas)">Recortar parte do arquivo…</button><span class="help" id="cropState"></span></div>
+        <div class="f"><label for="testLogo">Logo de teste</label>
+          <select id="testLogo"></select></div>
+        </div>
+      </details>
+
+      <details class="sec fold">
+        <summary><h3>Traço fino</h3></summary>
+        <div class="fold-body">
+        <div class="grid2">
+          <div class="f"><label for="minPvc">PVC mínimo</label><div class="num"><input type="number" id="minPvc" min="0" max="10" step="0.1"><span>mm</span></div></div>
+          <div class="f"><label for="minCut">Corte mínimo</label><div class="num"><input type="number" id="minCut" min="0" max="10" step="0.1"><span>mm</span></div></div>
+        </div>
+        <p class="help">Partes mais estreitas que isso ficam <b class="thin-word">rosa</b> na aba Editar e aparecem no resumo. PVC fino quebra; corte fino o silicone mal passa. 0 desliga.</p>
+        </div>
+      </details>
+
+      <details class="sec fold">
+        <summary><h3>Máquina GRBL</h3></summary>
+        <div class="fold-body">
+        <div class="f"><label for="machineProfile">Perfil da máquina</label><select id="machineProfile"></select></div>
+        <div class="f" id="materialField"><label for="materialProfile">Material</label><select id="materialProfile"></select></div>
+        <div class="grid2">
+          <div class="f"><label for="gPower">Potência</label><div class="num"><input type="number" id="gPower" min="1" max="100" step="1"><span>%</span></div></div>
+          <div class="f"><label for="gSpeed">Velocidade</label><div class="num"><input type="number" id="gSpeed" min="10" max="20000" step="10"><span>mm/min</span></div></div>
+          <div class="f"><label for="gPasses">Passadas</label><div class="num"><input type="number" id="gPasses" min="1" max="20" step="1"><span>×</span></div></div>
+          <div class="f"><label for="gSmax">S máximo ($30)</label><div class="num"><input type="number" id="gSmax" min="1" max="100000" step="1"><span>S</span></div></div>
+          <div class="f"><label for="gKerf" title="Largura que o laser queima. O corte anda metade disso para dentro do furo: letras e bolinhas saem na medida do desenho e a placa mantém o tamanho.">Largura do corte (kerf)</label><div class="num"><input type="number" id="gKerf" min="0" max="1" step="0.05"><span>mm</span></div></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="gM4"><span>Modo laser dinâmico (M4)<small>Precisa de $32=1 na máquina</small></span></label>
+        <label class="chk"><input type="checkbox" id="gAir"><span>Ligar o ar durante o corte (M8)<small>Para máquina com ar comprimido ligado no "coolant"</small></span></label>
+        <p class="warn"><b>Cuidado com PVC:</b> ao queimar ele solta cloro, que faz mal à saúde e enferruja a máquina. Use exaustão forte.</p>
+        </div>
+      </details>
+
+      <details class="sec fold">
+        <summary><h3>Arquivo SVG</h3></summary>
+        <div class="fold-body">
+        <div class="grid2">
+          <div class="f"><label for="cutColor">Cor da linha</label>
+            <select id="cutColor"><option value="#FF0000">Vermelho</option><option value="#000000">Preto</option><option value="#0000FF">Azul</option></select></div>
+          <div class="f"><label for="stroke">Espessura</label><div class="num"><input type="number" id="stroke" min="0.001" max="1" step="0.01"><span>mm</span></div></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="smooth"><span>Suavizar curvas<small>Só para logo em imagem; vetor já sai com as curvas do arquivo</small></span></label>
+        <label class="chk"><input type="checkbox" id="outline"><span>Cortar o contorno da placa</span></label>
+        </div>
+      </details>
+
+      <details class="sec fold">
+        <summary><h3>Meu padrão <span id="defaultsState"></span></h3></summary>
+        <div class="fold-body">
+        <p class="help">Guarda tudo deste painel (estilo, espessuras, margens, máquina, SVG) para o programa já abrir assim. Linhas e filetes do desenho não entram.</p>
+        <div class="row">
+          <button class="btn small" id="defSave" type="button">Guardar como padrão</button>
+          <button class="btn small" id="defApply" type="button">Aplicar padrão</button>
+          <button class="btn small danger" id="defClear" type="button">Voltar ao de fábrica</button>
+        </div>
+        </div>
+      </details>
+
+      <details class="sec fold">
+        <summary><h3>Atalhos</h3></summary>
+        <div class="fold-body">
+        <p class="help">Roda do mouse aproxima. Arraste o fundo para navegar. <kbd>V</kbd> mover · <kbd>L</kbd> linha · <kbd>B</kbd> filete livre · <kbd>F</kbd> liga/desliga · <kbd>H</kbd> mão · <kbd>Ctrl+Z</kbd> desfazer · <kbd>Ctrl+S</kbd> salvar projeto · <kbd>Ctrl+D</kbd> duplicar · <kbd>0</kbd> ajustar.</p>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <div class="modal" id="cropModal" hidden>
+    <div class="box wide" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+      <h2 id="cropTitle">Recortar parte do arquivo</h2>
+      <p class="help">Arraste um retângulo em volta do logo que vai para a placa. O resto do arquivo é ignorado.</p>
+      <div class="crop-box" id="cropBox"><canvas id="cropCv" aria-label="Arquivo inteiro"></canvas></div>
+      <div class="row">
+        <button class="btn" id="cropCancel" type="button">Cancelar</button>
+        <button class="btn" id="cropAll" type="button">Usar o arquivo inteiro</button>
+        <button class="btn primary" id="cropUse" type="button">Usar esta parte</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="sheetModal" hidden>
+    <div class="box wide" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+      <h2 id="shTitle">Montar chapa</h2>
+      <div class="sheet-grid">
+        <div class="sheet-preview" id="sheetPreview"><canvas id="sheetCv" aria-label="Prévia da chapa"></canvas></div>
+        <div class="stack">
+          <div class="grid2">
+            <div class="f"><label for="shW">Largura da chapa</label><div class="num"><input type="number" id="shW" min="20" max="5000" step="1"><span>mm</span></div></div>
+            <div class="f"><label for="shH">Altura da chapa</label><div class="num"><input type="number" id="shH" min="20" max="5000" step="1"><span>mm</span></div></div>
+            <div class="f"><label for="shGap">Espaço entre placas</label><div class="num"><input type="number" id="shGap" min="0" max="100" step="0.5"><span>mm</span></div></div>
+            <div class="f"><label for="shMargin">Margem da chapa</label><div class="num"><input type="number" id="shMargin" min="0" max="200" step="0.5"><span>mm</span></div></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="shRotate"><span>Girar placas para caber mais</span></label>
+          <div id="sheetList" class="sheet-list"></div>
+          <label class="btn small" for="sheetAdd" title="Projetos salvos (.corta.json) de outros logos">+ Adicionar projeto salvo</label>
+          <input type="file" id="sheetAdd" accept=".json,application/json" multiple hidden>
+          <p class="help" id="sheetInfo"></p>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="sheetClose" type="button">Fechar</button>
+        <button class="btn" id="sheetGcode" type="button">Baixar G-code da chapa</button>
+        <button class="btn primary" id="sheetSvg" type="button">Baixar SVG da chapa</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="exportModal" hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-labelledby="exTitle">
+      <h2 id="exTitle">Exportar</h2>
+      <div class="seg" role="radiogroup" aria-label="Formato">
+        <label><input type="radio" name="exFmt" id="exSvg" value="svg" checked>SVG (LaserGRBL, LightBurn)</label>
+        <label><input type="radio" name="exFmt" id="exGcode" value="gcode">G-code GRBL</label>
+      </div>
+      <div class="ex-prev"><canvas id="exPrev" aria-label="Prévia do corte"></canvas><button class="btn small" id="exSim" type="button" title="Mostra a ordem do corte: o laser passa pelos furos e corta o contorno da placa por último">▶ Simular corte</button></div>
+      <dl id="exInfo"></dl>
+      <p class="help" id="exNote"></p>
+      <p class="help" id="exWarn" hidden></p>
+      <p class="warn"><b>PVC solta cloro ao queimar:</b> use exaustão forte.</p>
+      <textarea id="exCode" readonly aria-label="Código do arquivo"></textarea>
+      <div class="row">
+        <button class="btn" id="exClose">Fechar</button>
+        <button class="btn" id="exCopy">Copiar código</button>
+        <button class="btn primary" id="exSave">Baixar</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
