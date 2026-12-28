@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.vite/
+# arquivos de clientes ficam fora do git
+refs/
+*.corta.json
+# notas pessoais de trabalho
+CLAUDE.md
+PLANO.md
+# segredos e configuração local
+.env*
+.claude/settings.local.json
+.impeccable/
+test-results/
+playwright-report/

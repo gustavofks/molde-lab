@@ -1,0 +1,33 @@
+{
+  "name": "molde-lab",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Gera placas de PVC vazadas (estêncil) com filetes a partir do logo do cliente e exporta SVG ou G-code para laser GRBL.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test -c tests/e2e",
+    "typecheck": "tsc --noEmit",
+    "example": "node scripts/logo-exemplo.mjs"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@4.28.1"
+  },
+  "dependencies": {
+    "@countertype/clipper2-ts": "1.5.4-3.9a869ba",
+    "pdfjs-dist": "4.10.38"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/pngjs": "6.0.5",
+    "pngjs": "7.0.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.11",
+    "vitest": "2.1.8"
+  }
+}
