@@ -44,14 +44,17 @@ test.describe('ferramentas e atalhos', () => {
 
   test('zoom: botões e tecla 0', async ({ app }) => {
     await app.setViewportSize({ width: 1920, height: 900 }); // botões +/− só aparecem em tela larga
-    const pct = () => app.locator('#zoomPct').textContent();
-    const p0 = await pct();
+    const pct = app.locator('#zoomPct');
+    // espera a mesa se reajustar à janela nova antes de guardar o zoom de referência
+    await app.waitForFunction(() => window.cortaView.cw === document.getElementById('work')!.getBoundingClientRect().width);
+    await settle(app);
+    const p0 = (await pct.textContent())!;
     await app.click('#zoomIn');
-    expect(await pct()).not.toBe(p0);
+    await expect(pct).not.toHaveText(p0);
     await app.click('#zoomOut');
     await app.click('#zoomOut');
     await app.keyboard.press('0');
-    expect(await pct()).toBe(p0);
+    await expect(pct).toHaveText(p0);
   });
 
   test('roda do mouse aproxima', async ({ app }) => {
